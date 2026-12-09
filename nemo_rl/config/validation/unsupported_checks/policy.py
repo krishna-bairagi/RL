@@ -104,8 +104,13 @@ def _check_automodel(
                 and "expert_weight_format" in lora
                 and lora.get("expert_weight_format") != "unquantized"
             ),
-            "policy.is_vlm": policy.get("is_vlm"),
-            "policy.tokenizer.use_processor": policy["tokenizer"].get("use_processor"),
+            "policy.is_vlm with LoRA": lora_enabled and policy.get("is_vlm"),
+            "policy.is_vlm with non-vLLM generation": policy.get("is_vlm")
+            and policy["generation"]["backend"] != "vllm",
+            "policy.is_vlm with context_parallel_size > 1": cp_enabled
+            and policy.get("is_vlm"),
+            "policy.tokenizer.use_processor": policy["tokenizer"].get("use_processor")
+            and not policy.get("is_vlm"),
             "policy.draft.enabled": draft is not None and draft.enabled,
             "policy.quant_cfg": policy.get("quant_cfg") is not None,
             "policy.precision": policy["precision"] not in ("bfloat16", "float32"),
@@ -117,6 +122,7 @@ def _check_automodel(
                 condition="using an Automodel policy with SingleController",
                 suggestion=(
                     "use full-parameter or LoRA text training in bf16 or fp32 with TP=1. "
+                    "For VLM, use full-parameter training with CP=1 and vLLM. "
                     "For LoRA, set policy.automodel_cfg.lora_cfg.expert_weight_format=unquantized. "
                     "Disable router replay when the generation backend is not vLLM."
                 ),
